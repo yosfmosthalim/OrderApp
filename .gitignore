@@ -1,0 +1,36 @@
+# Xcode — user-specific state
+# Window layout, breakpoints, selected scheme. Personal to each developer,
+# changes constantly, and causes pointless merge conflicts if committed.
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Build products
+build/
+DerivedData/
+*.o
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# CocoaPods / Carthage — uncomment if you adopt them
+# Pods/
+# Carthage/Build/
+
+# Playgrounds
+timeline.xctimeline
+playground.xcworkspace
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*

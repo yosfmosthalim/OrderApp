@@ -17,6 +17,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
         // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
         guard let _ = (scene as? UIWindowScene) else { return }
+
+        // Force the My Order tab to load now so it starts observing order
+        // changes — otherwise its badge stays empty until the user first
+        // opens that tab.
+        if let tabBarController = window?.rootViewController as? UITabBarController {
+            tabBarController.viewControllers?.forEach { _ = $0.view }
+        }
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {

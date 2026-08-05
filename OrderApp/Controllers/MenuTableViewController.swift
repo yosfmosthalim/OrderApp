@@ -3,8 +3,9 @@ import UIKit
 @MainActor
 class MenuTableViewController: UITableViewController {
 
-    let category: String
-    let menuController = MenuController()
+    /// Set by CategoryTableViewController before this controller is presented.
+    var category: String = ""
+    let menuController = MenuController.shared
     var menuItems = [MenuItem]()
 
     init?(coder: NSCoder, category: String) {
@@ -13,7 +14,7 @@ class MenuTableViewController: UITableViewController {
     }
 
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        super.init(coder: coder)
     }
 
     override func viewDidLoad() {
@@ -74,19 +75,40 @@ class MenuTableViewController: UITableViewController {
 
         var content = cell.defaultContentConfiguration()
         content.text = menuItem.name
-        content.secondaryText = "$\(menuItem.price)"   
+        content.secondaryText = menuItem.price.formatted(.currency(code: "USD"))
+        content.image = UIImage(systemName: "photo.on.rectangle")
+        content.imageProperties.maximumSize = CGSize(width: 60, height: 60)
+        content.imageProperties.cornerRadius = 8
 
         cell.contentConfiguration = content
-    }
-    @IBSegueAction
-    func showMenuItem(_ coder: NSCoder, sender: Any?) -> MenuItemDetailViewController? {
 
-        guard let cell = sender as? UITableViewCell,
-              let indexPath = tableView.indexPath(for: cell) else {
-            return nil
+        Task {
+            guard let image = try? await menuController
+                .fetchImage(from: menuItem.imageURL) else { return }
+
+            // The cell may have been recycled for a different row while the
+            // image was downloading.
+            guard let currentIndexPath = self.tableView.indexPath(for: cell),
+                  currentIndexPath == indexPath else { return }
+
+            var updated = content
+            updated.image = image
+            cell.contentConfiguration = updated
+        }
+    }
+    // MARK: - Navigation
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        guard let detailViewController = segue.destination as? MenuItemDetailViewController else {
+            return
         }
 
-        let menuItem = menuItems[indexPath.row]
-        return MenuItemDetailViewController(coder: coder, menuItem: menuItem)
+        guard let cell = sender as? UITableViewCell,
+              let indexPath = tableView.indexPath(for: cell),
+              indexPath.row < menuItems.count else {
+            return
+        }
+
+        detailViewController.menuItem = menuItems[indexPath.row]
     }
 }

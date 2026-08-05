@@ -1,21 +1,48 @@
 import Foundation
+import UIKit
 
 // MARK: - Custom Errors
 enum MenuControllerError: Error, LocalizedError {
     case categoriesNotFound
     case menuItemsNotFound
     case orderRequestFailed
+    case imageNotFound
+
+    var errorDescription: String? {
+        switch self {
+        case .categoriesNotFound:
+            return "The categories could not be loaded from the server."
+        case .menuItemsNotFound:
+            return "The menu items could not be loaded from the server."
+        case .orderRequestFailed:
+            return "The order could not be submitted. Please try again."
+        case .imageNotFound:
+            return "The image could not be loaded from the server."
+        }
+    }
 }
 
 // MARK: - Controller Class
 class MenuController {
     
-    class MenuController {
+    /// Posted whenever the order's contents change.
+    static let orderUpdatedNotification =
+        Notification.Name("MenuController.orderUpdated")
 
-        static let shared = MenuController()
+    // Shared order storage
+    var order: [MenuItem] = [] {
+        didSet {
+            NotificationCenter.default.post(
+                name: MenuController.orderUpdatedNotification,
+                object: nil
+            )
+        }
+    }
+
+    static let shared = MenuController()
 
      
-    }
+    
     typealias MinutesToPrepare = Int
     
     // Explicitly unwrapped or non-optional URL
@@ -84,4 +111,36 @@ class MenuController {
         let orderResponse = try decoder.decode(OrderResponse.self, from: data)
         return orderResponse.prepTime
     }
+    
+    // MARK: - Images
+
+    /// Decoded images keyed by URL, so scrolling back to a row or reopening a
+    /// detail screen doesn't hit the network again.
+    private var imageCache = NSCache<NSURL, UIImage>()
+
+    func fetchImage(from url: URL) async throws -> UIImage {
+        if let cached = imageCache.object(forKey: url as NSURL) {
+            return cached
+        }
+
+        let (data, response) = try await URLSession.shared.data(from: url)
+
+        guard let httpResponse = response as? HTTPURLResponse,
+              httpResponse.statusCode == 200 else {
+            throw MenuControllerError.imageNotFound
+        }
+
+        guard let image = UIImage(data: data) else {
+            throw MenuControllerError.imageNotFound
+        }
+
+        imageCache.setObject(image, forKey: url as NSURL)
+        return image
+    }
+
+    // MARK: - Order Management
+    func addToOrder(_ item: MenuItem) {
+        order.append(item)
+    }
 }
+

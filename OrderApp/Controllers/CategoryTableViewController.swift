@@ -33,7 +33,7 @@ class CategoryTableViewController: UITableViewController {
     override func tableView(_ tableView: UITableView,
                             cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         
-        let cell = tableView.dequeueReusableCell(withIdentifier: "Category", for: indexPath)
+        let cell = tableView.dequeueReusableCell(withIdentifier: "categoryCell", for: indexPath)
         configureCell(cell, forCategoryAt: indexPath)
         return cell
     }
@@ -63,22 +63,20 @@ class CategoryTableViewController: UITableViewController {
         alert.addAction(UIAlertAction(title: "Dismiss", style: .default))
         present(alert, animated: true)
     }
-    @IBSegueAction
-    func showMenu(
-        coder: NSCoder,
-        sender: Any?
-    ) -> MenuTableViewController? {
+    // MARK: - Navigation
 
-        guard let cell = sender as? UITableViewCell,
-              let indexPath = tableView.indexPath(for: cell) else {
-            return nil
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        guard let menuTableViewController = segue.destination as? MenuTableViewController else {
+            return
         }
 
-        let category = categories[indexPath.row]
+        // The sender is the tapped prototype cell for a cell-triggered segue.
+        guard let cell = sender as? UITableViewCell,
+              let indexPath = tableView.indexPath(for: cell),
+              indexPath.row < categories.count else {
+            return
+        }
 
-        return MenuTableViewController(
-            coder: coder,
-            category: category
-        )
+        menuTableViewController.category = categories[indexPath.row]
     }
 }

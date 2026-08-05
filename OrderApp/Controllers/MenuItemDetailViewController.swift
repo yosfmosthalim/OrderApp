@@ -9,7 +9,8 @@ class MenuItemDetailViewController: UIViewController {
     @IBOutlet weak var detailTextLabel: UILabel!
     @IBOutlet weak var addToOrderButton: UIButton!
 
-    let menuItem: MenuItem
+    /// Set by MenuTableViewController before this controller is presented.
+    var menuItem: MenuItem?
 
     init?(coder: NSCoder, menuItem: MenuItem) {
         self.menuItem = menuItem
@@ -17,9 +18,9 @@ class MenuItemDetailViewController: UIViewController {
     }
 
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        super.init(coder: coder)
     }
-    
+
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -27,9 +28,18 @@ class MenuItemDetailViewController: UIViewController {
     }
 
     func updateUI() {
+        guard let menuItem = menuItem else { return }
+
         nameLabel.text = menuItem.name
         priceLabel.text = menuItem.price.formatted(.currency(code: "USD"))
         detailTextLabel.text = menuItem.detailText
+
+        Task {
+            if let image = try? await MenuController.shared
+                .fetchImage(from: menuItem.imageURL) {
+                imageView.image = image
+            }
+        }
     }
     @IBAction func addToOrderButtonTapped(_ sender: UIButton) {
         UIView.animate(
@@ -44,5 +54,8 @@ class MenuItemDetailViewController: UIViewController {
             },
             completion: nil
         )
+        guard let menuItem = menuItem else { return }
+        MenuController.shared.addToOrder(menuItem)
+
     }
 }
